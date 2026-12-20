@@ -16,13 +16,23 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Unzip source
+        run: |
+          mkdir -p _src
+          find . -maxdepth 1 -name "*.zip" -print0 | while IFS= read -r -d '' z; do
+            echo "Unzipping: $z"
+            unzip -q -o "$z" -d _src
+          done
+          echo "Extracted files:"
+          find _src -maxdepth 3 | head -n 80
+
       - name: Find Gradle project folder
         id: find
         run: |
-          SETTINGS=$(find . -maxdepth 3 \( -name settings.gradle -o -name settings.gradle.kts \) | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+          SETTINGS=$(find _src . -maxdepth 4 -not -path './.git/*' \( -name settings.gradle -o -name settings.gradle.kts \) | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
           if [ -z "$SETTINGS" ]; then
-            echo "settings.gradle(.kts) not found. Repo files:"
-            find . -maxdepth 3 -not -path './.git/*' | head -n 80
+            echo "settings.gradle(.kts) not found. Files:"
+            find . -maxdepth 4 -not -path './.git/*' | head -n 120
             exit 1
           fi
           DIR=$(dirname "$SETTINGS")
